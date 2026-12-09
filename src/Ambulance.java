@@ -12,6 +12,9 @@ public class Ambulance extends GroundResponseUnit implements FuelPowered, Patien
     }
 
     @Override public String getCapability() { return "MEDICAL"; }
+    @Override public String getResourceSummary() {
+        return String.format("fuel %.1f/%.1f L, patients %d/%d", fuelLevel, getFuelCapacity(), currentPatients, getPatientCapacity());
+    }
 
     @Override
     public void move(double distance) {

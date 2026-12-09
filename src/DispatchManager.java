@@ -9,17 +9,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 
-/**
- * Assignment 2 version: all primary storage is in generic collections.
- *
- *   HashMap<String, ResponseUnit>  units      key = unit ID
- *   HashMap<String, Incident>      incidents  key = incident ID
- *
- * There are no arrays or counters for the main storage any more. Every figure
- * (counts, report values, query results) is worked out from the maps when it is
- * asked for. The maps are private and never handed out; callers get copies of
- * the lists (holding the same object references) instead.
- */
 public class DispatchManager {
     private static final String UNIT_HEADER = "type,id,name,maxSpeed,trafficFactor,totalDistanceTravelled,available,assignedIncidentId,completedIncidents,fuelLevel,batteryLevel,waterLevel,supplyLevel,currentPatients,equipmentUnits";
     private static final String INCIDENT_HEADER = "type,id,description,distanceFromBase,severity,status,assignedUnitId,field1,field2";
@@ -38,10 +27,6 @@ public class DispatchManager {
         this.policy = policy;
     }
 
-    // ------------------------------------------------------------------
-    // 4.1 adding
-    // ------------------------------------------------------------------
-
     public void addUnit(ResponseUnit unit) {
         if (unit == null) throw new InvalidOperationException("Cannot add a null response unit.");
         if (units.containsKey(unit.getId())) throw new DuplicateIdException("Duplicate response-unit ID: " + unit.getId());
@@ -54,10 +39,6 @@ public class DispatchManager {
         incidents.put(incident.getId(), incident);
     }
 
-    // ------------------------------------------------------------------
-    // 4.2 searching (direct map lookup, no traversal)
-    // ------------------------------------------------------------------
-
     public ResponseUnit findUnit(String id) {
         if (id == null) return null;
         return units.get(id.trim());
@@ -67,10 +48,6 @@ public class DispatchManager {
         if (id == null) return null;
         return incidents.get(id.trim());
     }
-
-    // ------------------------------------------------------------------
-    // 4.3 removing (no shifting needed with a map)
-    // ------------------------------------------------------------------
 
     public void removeUnit(String id) {
         ResponseUnit unit = findUnit(id);
@@ -86,16 +63,12 @@ public class DispatchManager {
         incidents.remove(incident.getId());
     }
 
-    // ------------------------------------------------------------------
-    // 5. ArrayList queries - built fresh every time they are asked for
-    // ------------------------------------------------------------------
-
     public ArrayList<ResponseUnit> getAvailableUnits() {
         ArrayList<ResponseUnit> result = new ArrayList<>();
         for (ResponseUnit unit : units.values()) {
             if (unit.isAvailable()) result.add(unit);
         }
-        Collections.sort(result, new UnitIdComparator()); // only so the output order is stable
+        Collections.sort(result, new UnitIdComparator());
         return result;
     }
 
@@ -110,23 +83,17 @@ public class DispatchManager {
         return result;
     }
 
-    /** Copy of all units (same objects) in ID order. Changing this list does not change the manager. */
     public ArrayList<ResponseUnit> getAllUnits() {
         ArrayList<ResponseUnit> result = new ArrayList<>(units.values());
         Collections.sort(result, new UnitIdComparator());
         return result;
     }
 
-    /** Copy of all incidents (same objects) in ID order. */
     public ArrayList<Incident> getAllIncidents() {
         ArrayList<Incident> result = new ArrayList<>(incidents.values());
         Collections.sort(result, new IncidentIdComparator());
         return result;
     }
-
-    // ------------------------------------------------------------------
-    // 6. HashSet of distinct capabilities (names come from the objects)
-    // ------------------------------------------------------------------
 
     public HashSet<String> getDistinctCapabilities() {
         HashSet<String> capabilities = new HashSet<>();
@@ -135,10 +102,6 @@ public class DispatchManager {
         }
         return capabilities;
     }
-
-    // ------------------------------------------------------------------
-    // 7. sorted views - a new ArrayList is sorted, the HashMap is never touched
-    // ------------------------------------------------------------------
 
     public ArrayList<ResponseUnit> getUnitsSortedByDistance() {
         ArrayList<ResponseUnit> sorted = new ArrayList<>(units.values());
@@ -152,10 +115,6 @@ public class DispatchManager {
         return sorted;
     }
 
-    // ------------------------------------------------------------------
-    // 8. dispatch - same polymorphic calls as Assignment 1
-    // ------------------------------------------------------------------
-
     public ResponseUnit dispatchBestUnit(String incidentId) {
         Incident incident = findIncident(incidentId);
         if (incident == null) throw new InvalidOperationException("Incident not found: " + incidentId);
@@ -168,8 +127,6 @@ public class DispatchManager {
             if (!unit.canHandle(incident)) continue;
             if (!unit.hasResourcesFor(incident)) continue;
             double score = unit.calculateDispatchScore(incident, policy);
-            // lowest score wins; an exact tie goes to the smaller ID, so the result
-            // does not depend on the order in which the HashMap hands units out
             if (best == null || score < bestScore ||
                     (score == bestScore && unit.getId().compareTo(best.getId()) < 0)) {
                 best = unit;
@@ -193,7 +150,7 @@ public class DispatchManager {
         System.out.println("Description: " + incident.getDescription());
         System.out.println("Severity: " + incident.getSeverity());
         System.out.println("Dispatch candidates for incident " + incident.getId() + ":");
-        for (ResponseUnit unit : getAllUnits()) { // ID order, so the trace reads the same every run
+        for (ResponseUnit unit : getAllUnits()) {
             if (!unit.isAvailable()) {
                 System.out.println(unit.getId() + " REJECTED Currently assigned");
                 continue;
@@ -231,10 +188,6 @@ public class DispatchManager {
         incident.resolve();
     }
 
-    // ------------------------------------------------------------------
-    // resource operations (capability interfaces, as in Assignment 1)
-    // ------------------------------------------------------------------
-
     public void refuelAll(double amount) {
         for (ResponseUnit unit : units.values()) {
             if (unit instanceof FuelPowered) ((FuelPowered) unit).refuel(amount);
@@ -259,10 +212,6 @@ public class DispatchManager {
         }
     }
 
-    // ------------------------------------------------------------------
-    // 9. report - every number comes from the maps at the moment of asking
-    // ------------------------------------------------------------------
-
     public String generateReport() {
         int available = 0, busy = 0;
         double totalDistance = 0;
@@ -280,7 +229,6 @@ public class DispatchManager {
                         && unit.getId().compareTo(mostCompletedUnit.getId()) < 0)) {
                 mostCompletedUnit = unit;
             }
-            // the comparator already encodes "greatest distance, then smaller ID"
             if (farthestUnit == null || distanceOrder.compare(unit, farthestUnit) < 0) farthestUnit = unit;
         }
 
@@ -370,10 +318,6 @@ public class DispatchManager {
         return "No suitable available unit";
     }
 
-    // ------------------------------------------------------------------
-    // listing / display helpers used by the CLI
-    // ------------------------------------------------------------------
-
     public void listAllUnits() { printUnits(getAllUnits(), "No response units."); }
 
     public void listAvailableUnits() { printUnits(getAvailableUnits(), "No available response units."); }
@@ -414,10 +358,6 @@ public class DispatchManager {
     public int getUnitCount() { return units.size(); }
     public int getIncidentCount() { return incidents.size(); }
 
-    // ------------------------------------------------------------------
-    // 10. persistence
-    // ------------------------------------------------------------------
-
     public void saveState(String prefix) {
         if (prefix == null || prefix.trim().isEmpty()) throw new InvalidOperationException("File prefix cannot be empty.");
         prefix = prefix.trim();
@@ -428,7 +368,6 @@ public class DispatchManager {
              BufferedWriter iw = new BufferedWriter(new FileWriter(incidentFile));
              BufferedWriter pw = new BufferedWriter(new FileWriter(policyFile))) {
             uw.write(UNIT_HEADER); uw.newLine();
-            // ID order only to make the files tidy; loading does not rely on it
             for (ResponseUnit unit : getAllUnits()) { uw.write(unitRecord(unit)); uw.newLine(); }
             iw.write(INCIDENT_HEADER); iw.newLine();
             for (Incident incident : getAllIncidents()) { iw.write(incidentRecord(incident)); iw.newLine(); }
@@ -476,11 +415,6 @@ public class DispatchManager {
 
     private static String nullToEmpty(String s) { return s == null ? "" : s; }
 
-    /**
-     * Everything is read into NEW maps first. The live maps and the live policy are
-     * replaced only if all three files were read and checked successfully, so a
-     * missing file or a bad record leaves the running system exactly as it was.
-     */
     public void loadState(String prefix) {
         if (prefix == null || prefix.trim().isEmpty()) throw new InvalidOperationException("File prefix cannot be empty.");
         prefix = prefix.trim();
@@ -560,7 +494,6 @@ public class DispatchManager {
         }
     }
 
-    /** Checks that unit and incident records agree with each other (looked up by ID in the new maps). */
     private void validateAssignments(HashMap<String, ResponseUnit> unitMap, HashMap<String, Incident> incidentMap) {
         for (Incident incident : incidentMap.values()) {
             String assignedId = incident.getAssignedUnitId();
@@ -583,8 +516,6 @@ public class DispatchManager {
         }
     }
 
-    // The type tag in the file decides which class to build; this is object CREATION
-    // from text, not dispatch behaviour.
     private ResponseUnit parseUnit(String[] v) {
         if (v.length != 15) throw new InvalidOperationException("expected 15 fields but found " + v.length);
         String type = v[0];

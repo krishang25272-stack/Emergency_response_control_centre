@@ -9,6 +9,9 @@ public class SearchDrone extends ResponseUnit implements BatteryPowered {
     }
 
     @Override public String getCapability() { return "SEARCH"; }
+    @Override public String getResourceSummary() {
+        return String.format("battery %.1f/%.1f", batteryLevel, getBatteryCapacity());
+    }
 
     @Override public double estimateArrivalTime(double distance) { return super.estimateArrivalTime(distance) * 0.85; }
 

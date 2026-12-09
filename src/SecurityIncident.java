@@ -1,7 +1,3 @@
-/**
- * Individual extension for roll numbers ending in 2 or 3.
- * Workload represents the number of equipment units needed for a security response.
- */
 public class SecurityIncident extends Incident {
     private int threats;
     private boolean highRisk;

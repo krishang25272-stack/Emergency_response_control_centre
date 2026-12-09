@@ -12,6 +12,9 @@ public class RepairVan extends GroundResponseUnit implements FuelPowered, Supply
     }
 
     @Override public String getCapability() { return "REPAIR"; }
+    @Override public String getResourceSummary() {
+        return String.format("fuel %.1f/%.1f L, supplies %d/%d", fuelLevel, getFuelCapacity(), supplyLevel, getSupplyCapacity());
+    }
     @Override public void move(double distance) { consumeFuel(distance); super.move(distance); }
 
     @Override

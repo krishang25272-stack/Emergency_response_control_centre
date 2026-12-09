@@ -7,13 +7,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
-/**
- * Assignment 2 test scenarios. Tests 1-10 are the ten cases required by the
- * assignment; tests 11-16 are extra checks (removal rules, resolution, load
- * errors, report values, and a few Assignment 1 behaviours).
- *
- * Run:  java -cp out TestRunner
- */
 public class TestRunner {
     private static int passed = 0;
     private static int total = 0;
@@ -68,9 +61,6 @@ public class TestRunner {
         new File(prefix + "_policy.csv").delete();
     }
 
-    // ------------------------------------------------------------------
-    // Test 1 - HashMap lookup
-    // ------------------------------------------------------------------
     private static void test01HashMapLookup() {
         header("Test 1 - HashMap lookup by ID");
         DispatchManager m = new DispatchManager();
@@ -92,9 +82,6 @@ public class TestRunner {
         check(m.getUnitCount() == 5 && m.getIncidentCount() == 2, "counts come from the maps (5 units, 2 incidents)");
     }
 
-    // ------------------------------------------------------------------
-    // Test 2 - duplicate ID
-    // ------------------------------------------------------------------
     private static void test02DuplicateId() {
         header("Test 2 - Duplicate ID rejected");
         DispatchManager m = new DispatchManager();
@@ -117,9 +104,6 @@ public class TestRunner {
         check(nullUnit && nullIncident, "null unit / null incident rejected");
     }
 
-    // ------------------------------------------------------------------
-    // Test 3 - dynamic storage
-    // ------------------------------------------------------------------
     private static void test03DynamicStorage() {
         header("Test 3 - Dynamic storage (far more than the 50 / 100 array limits)");
         DispatchManager m = new DispatchManager();
@@ -156,9 +140,6 @@ public class TestRunner {
         check(m.getDistinctCapabilities().size() == 5, "600 units collapse to 5 distinct capabilities");
     }
 
-    // ------------------------------------------------------------------
-    // Test 4 - ArrayList query
-    // ------------------------------------------------------------------
     private static void test04ArrayListQuery() {
         header("Test 4 - ArrayList queries");
         DispatchManager m = new DispatchManager();
@@ -196,9 +177,6 @@ public class TestRunner {
         check(m.getIncidentsByStatus("OPEN").get(0) == m.findIncident("M3"), "returned incident is the stored M3 object");
     }
 
-    // ------------------------------------------------------------------
-    // Test 5 - HashSet
-    // ------------------------------------------------------------------
     private static void test05HashSet() {
         header("Test 5 - HashSet of distinct capabilities");
         DispatchManager m = new DispatchManager();
@@ -220,9 +198,6 @@ public class TestRunner {
         check(!m.getDistinctCapabilities().contains("SEARCH"), "after removing both drones SEARCH is gone (set is built on request)");
     }
 
-    // ------------------------------------------------------------------
-    // Test 6 - unit sorting
-    // ------------------------------------------------------------------
     private static void test06UnitSorting() {
         header("Test 6 - Units sorted by distance travelled (with ties)");
         DispatchManager m = new DispatchManager();
@@ -231,7 +206,7 @@ public class TestRunner {
         ResponseUnit u1 = new RepairVan("U1", "Van", 70, 1.0);             setDistance(u1, 50);
         ResponseUnit u4 = new SearchDrone("U4", "Drone", 50);              setDistance(u4, 0);
         ResponseUnit u2 = new Ambulance("U2", "Amb", 80, 1.0);             setDistance(u2, 120);
-        m.addUnit(u3); m.addUnit(u5); m.addUnit(u1); m.addUnit(u4); m.addUnit(u2); // scrambled insertion order
+        m.addUnit(u3); m.addUnit(u5); m.addUnit(u1); m.addUnit(u4); m.addUnit(u2);
 
         ArrayList<ResponseUnit> sorted = m.getUnitsSortedByDistance();
         ArrayList<String> expected = new ArrayList<>();
@@ -243,18 +218,15 @@ public class TestRunner {
         check(new UnitDistanceComparator().compare(u2, u5) < 0 && new UnitDistanceComparator().compare(u5, u2) > 0, "comparator: equal distance falls back to ID");
     }
 
-    // ------------------------------------------------------------------
-    // Test 7 - incident sorting
-    // ------------------------------------------------------------------
     private static void test07IncidentSorting() {
         header("Test 7 - Incidents sorted by priority (distance, then ID tie-breaks)");
         DispatchManager m = new DispatchManager();
-        Incident i3 = new Incident("I3", "tie c", 10, 5);                              // priority 25, dist 10
-        Incident i22 = new SearchIncident("I22", "search", 1, 2, 1, 5);               // 4*2+2*1 = 10
-        Incident i1 = new Incident("I1", "tie b", 10, 5);                              // priority 25, dist 10
-        Incident i20 = new FireIncident("I20", "fire", 30, 3, 10, true);              // 7*3+15 = 36
-        Incident i2 = new Incident("I2", "tie a", 4, 5);                               // priority 25, dist 4
-        Incident i21 = new MedicalIncident("I21", "medical", 7, 4, 2, 1);             // 6*4+3*1 = 27
+        Incident i3 = new Incident("I3", "tie c", 10, 5);
+        Incident i22 = new SearchIncident("I22", "search", 1, 2, 1, 5);
+        Incident i1 = new Incident("I1", "tie b", 10, 5);
+        Incident i20 = new FireIncident("I20", "fire", 30, 3, 10, true);
+        Incident i2 = new Incident("I2", "tie a", 4, 5);
+        Incident i21 = new MedicalIncident("I21", "medical", 7, 4, 2, 1);
         m.addIncident(i3); m.addIncident(i22); m.addIncident(i1); m.addIncident(i20); m.addIncident(i2); m.addIncident(i21);
 
         ArrayList<Incident> sorted = m.getIncidentsSortedByPriority();
@@ -270,13 +242,9 @@ public class TestRunner {
         check(m.getIncidentCount() == 6, "sorting a copy does not touch the manager");
     }
 
-    // ------------------------------------------------------------------
-    // Test 8 - dispatch still polymorphic
-    // ------------------------------------------------------------------
     private static void test08Dispatch() {
         header("Test 8 - Dispatch still works over the collections");
 
-        // (a) every incident type reaches a unit of the right kind
         DispatchManager m = new DispatchManager();
         m.addUnit(new Ambulance("A", "Amb", 80, 1.0));
         m.addUnit(new FireEngine("F", "Fire", 60, 1.0));
@@ -295,7 +263,6 @@ public class TestRunner {
         check(m.dispatchBestUnit("SC") instanceof SecurityResponseUnit, "SECURITY incident -> SecurityResponseUnit");
         check(m.getAvailableUnits().isEmpty() && m.getIncidentsByStatus("ASSIGNED").size() == 5, "all 5 units busy, all 5 incidents ASSIGNED");
 
-        // (b) lowest score wins
         DispatchManager m2 = new DispatchManager();
         m2.addUnit(new Ambulance("A1", "Fast", 120, 1.0));
         m2.addUnit(new Ambulance("A2", "Slow", 40, 1.0));
@@ -303,13 +270,11 @@ public class TestRunner {
         m2.addIncident(new MedicalIncident("M1", "med", 20, 3, 1, 0));
         check(m2.dispatchBestUnit("M1").getId().equals("A1"), "lowest dispatch score wins (fast ambulance A1); wrong-capability unit ignored");
 
-        // (c) tie -> smaller ID, independent of insertion / HashMap order
         DispatchManager m3 = new DispatchManager();
         for (int i = 30; i >= 1; i--) m3.addUnit(new Ambulance(String.format("U%02d", i), "Same", 100, 1.0));
         m3.addIncident(new MedicalIncident("M1", "med", 10, 1, 1, 0));
         check(m3.dispatchBestUnit("M1").getId().equals("U01"), "30 identical ambulances added in reverse: tie goes to U01");
 
-        // (d) resource rejections
         DispatchManager m4 = new DispatchManager();
         Ambulance lowFuel = new Ambulance("A1", "Low fuel", 80, 1.0);
         lowFuel.restoreResources(1.0, 0);
@@ -325,9 +290,6 @@ public class TestRunner {
         check(m4.findIncident("M1").getStatus().equals("OPEN") && m4.findIncident("FI1").getStatus().equals("OPEN"), "rejected incidents are still OPEN");
     }
 
-    // ------------------------------------------------------------------
-    // Test 9 - save and load
-    // ------------------------------------------------------------------
     private static DispatchManager buildNonTrivialState() {
         DispatchPolicy p = new DispatchPolicy();
         p.setLowFuelPenalty(77);
@@ -345,10 +307,10 @@ public class TestRunner {
         m.addIncident(new SecurityIncident("SC1", "Disturbance \"downtown\"", 6, 3, 2, true));
         m.addIncident(new FireIncident("FI1", "Warehouse fire", 8, 5, 200, true));
         m.addIncident(new InfrastructureIncident("IN1", "Power failure", 6, 3, 700, true));
-        m.dispatchBestUnit("SE1");      // drone out
-        m.resolveIncident("SE1");       // ... and finished -> RESOLVED, distance + completed count
-        m.dispatchBestUnit("M1");       // ambulance busy -> ASSIGNED
-        m.dispatchBestUnit("SC1");      // security unit busy -> ASSIGNED
+        m.dispatchBestUnit("SE1");
+        m.resolveIncident("SE1");
+        m.dispatchBestUnit("M1");
+        m.dispatchBestUnit("SC1");
         return m;
     }
 
@@ -404,7 +366,6 @@ public class TestRunner {
         check(loaded.findIncident("M1").getDescription().equals("Road accident, two casualties")
                 && loaded.findIncident("SC1").getDescription().equals("Disturbance \"downtown\""), "commas and quotes inside text fields survive");
 
-        // the file must not depend on HashMap order: write the data rows in REVERSE order and load that
         try {
             for (String kind : new String[] {"units", "incidents"}) {
                 List<String> lines = Files.readAllLines(Paths.get("a2_test_" + kind + ".csv"));
@@ -423,16 +384,12 @@ public class TestRunner {
             check(false, "could not rewrite test files: " + e.getMessage());
         }
 
-        // the loaded system is a working system
         loaded.dispatchBestUnit("FI1");
         check(loaded.findIncident("FI1").getStatus().equals("ASSIGNED") && loaded.findUnit("F1").getAssignedIncidentId().equals("FI1"), "dispatch works on the loaded state");
         deleteState("a2_test");
         deleteState("a2_rev");
     }
 
-    // ------------------------------------------------------------------
-    // Test 10 - Security Response extension
-    // ------------------------------------------------------------------
     private static void test10SecurityExtension() {
         header("Test 10 - Assignment 1 extension (Security Response)");
         DispatchManager m = new DispatchManager();
@@ -441,10 +398,10 @@ public class TestRunner {
         x2.restoreResources(60, 10);
         Ambulance a = new Ambulance("A1", "Amb", 80, 1.0);
         m.addUnit(x2); m.addUnit(a); m.addUnit(x1);
-        SecurityIncident low = new SecurityIncident("SC1", "Threat", 5, 3, 2, false);       // 15 + 8 = 23
-        SecurityIncident high = new SecurityIncident("SC2", "High risk", 5, 4, 3, true);    // 20 + 12 + 12 = 44
+        SecurityIncident low = new SecurityIncident("SC1", "Threat", 5, 3, 2, false);
+        SecurityIncident high = new SecurityIncident("SC2", "High risk", 5, 4, 3, true);
         m.addIncident(low); m.addIncident(high);
-        m.addIncident(new MedicalIncident("M1", "med", 5, 2, 1, 0));                          // 12
+        m.addIncident(new MedicalIncident("M1", "med", 5, 2, 1, 0));
 
         check(m.findUnit("X1") == x1 && m.findIncident("SC2") == high, "storage / lookup: security unit and incident found by ID");
         check(m.getDistinctCapabilities().contains("SECURITY"), "querying: SECURITY shows up in the capability set");
@@ -460,7 +417,6 @@ public class TestRunner {
         m.resolveIncident("SC1");
         check(((SecurityResponseUnit) m.findUnit("X1")).getEquipmentUnits() == 18, "resolving used 2 equipment units (20 -> 18)");
 
-        // a dispatch that has to fail: equipment 1, incident needs 8
         DispatchManager fail = new DispatchManager();
         SecurityResponseUnit weak = new SecurityResponseUnit("X9", "Weak", 75, 1.0);
         weak.restoreResources(120, 1);
@@ -470,7 +426,6 @@ public class TestRunner {
         try { fail.dispatchBestUnit("SC9"); } catch (NoSuitableUnitException e) { rejected = true; }
         check(rejected, "dispatch: not enough equipment -> NoSuitableUnitException");
 
-        // persistence
         DispatchManager p = new DispatchManager();
         SecurityResponseUnit saved = new SecurityResponseUnit("X1", "Patrol", 75, 1.1);
         saved.restoreResources(60, 7);
@@ -488,9 +443,6 @@ public class TestRunner {
         deleteState("a2_sec");
     }
 
-    // ------------------------------------------------------------------
-    // Test 11 - removal rules
-    // ------------------------------------------------------------------
     private static void test11RemovalRules() {
         header("Test 11 - Removal rules");
         DispatchManager m = new DispatchManager();
@@ -511,9 +463,6 @@ public class TestRunner {
         check(m.findUnit("F1") == null && m.findIncident("M2") == null && m.getUnitCount() == 1 && m.getIncidentCount() == 1, "available unit / OPEN incident removed straight from the map");
     }
 
-    // ------------------------------------------------------------------
-    // Test 12 - resolve and redispatch
-    // ------------------------------------------------------------------
     private static void test12ResolveAndRedispatch() {
         header("Test 12 - Resolution and redispatch");
         DispatchManager m = new DispatchManager();
@@ -531,9 +480,6 @@ public class TestRunner {
         check(m.dispatchBestUnit("FI2").getId().equals("F1"), "the same unit can be dispatched again");
     }
 
-    // ------------------------------------------------------------------
-    // Test 13 - load errors
-    // ------------------------------------------------------------------
     private static String firstRow(List<String> lines, String startsWith) {
         for (String l : lines) if (l.startsWith(startsWith)) return l;
         return null;
@@ -609,9 +555,6 @@ public class TestRunner {
         deleteState("a2_bad");
     }
 
-    // ------------------------------------------------------------------
-    // Test 14 - preview does not dispatch
-    // ------------------------------------------------------------------
     private static void test14PreviewDoesNotDispatch() {
         header("Test 14 - Dispatch preview changes nothing");
         DispatchManager m = new DispatchManager();
@@ -622,9 +565,6 @@ public class TestRunner {
                 "unit still available, incident still OPEN");
     }
 
-    // ------------------------------------------------------------------
-    // Test 15 - report
-    // ------------------------------------------------------------------
     private static void test15ReportValues() {
         header("Test 15 - System report values");
         DispatchManager m = new DispatchManager();
@@ -645,15 +585,12 @@ public class TestRunner {
         check(r.contains("Response unit with greatest distance travelled: D1 (90.00 km)"), "greatest distance: tie between D1 and F1 at 90 km -> smaller ID D1");
     }
 
-    // ------------------------------------------------------------------
-    // Test 16 - a few Assignment 1 behaviours that must survive
-    // ------------------------------------------------------------------
     private static void test16AssignmentOneBehaviours() {
         header("Test 16 - Assignment 1 behaviours still correct");
         DispatchManager m = new DispatchManager();
         SearchDrone d = new SearchDrone("S1", "Drone", 50);
         m.addUnit(d);
-        m.addIncident(new SearchIncident("SI1", "Search", 10, 2, 3, 10)); // workload 15
+        m.addIncident(new SearchIncident("SI1", "Search", 10, 2, 3, 10));
         m.dispatchBestUnit("SI1");
         m.resolveIncident("SI1");
         check(near(d.getBatteryLevel(), 100.0 - 6 - 15 - 6) && d.isAvailable(), "drone battery: outbound + workload + return = 27 used");

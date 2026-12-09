@@ -12,6 +12,9 @@ public class FireEngine extends GroundResponseUnit implements FuelPowered, Water
     }
 
     @Override public String getCapability() { return "FIRE"; }
+    @Override public String getResourceSummary() {
+        return String.format("fuel %.1f/%.1f L, water %.0f/%.0f L", fuelLevel, getFuelCapacity(), waterLevel, getWaterCapacity());
+    }
 
     @Override public void move(double distance) {
         if (!Double.isFinite(distance) || distance < 0) throw new InvalidOperationException("Distance must be a finite non-negative value.");

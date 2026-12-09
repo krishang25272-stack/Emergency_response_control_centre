@@ -1,7 +1,3 @@
-/**
- * Individual extension for roll numbers ending in 2 or 3.
- * A SecurityResponseUnit is a ground patrol response vehicle.
- */
 public class SecurityResponseUnit extends GroundResponseUnit implements FuelPowered {
     private static final double FUEL_CAPACITY = 120.0;
     private static final double FUEL_EFFICIENCY = 8.0;
@@ -16,6 +12,9 @@ public class SecurityResponseUnit extends GroundResponseUnit implements FuelPowe
     }
 
     @Override public String getCapability() { return "SECURITY"; }
+    @Override public String getResourceSummary() {
+        return String.format("fuel %.1f/%.1f L, equipment %d/%d", fuelLevel, getFuelCapacity(), equipmentUnits, getEquipmentCapacity());
+    }
 
     @Override public void move(double distance) {
         if (!Double.isFinite(distance) || distance < 0) throw new InvalidOperationException("Distance must be a finite non-negative value.");

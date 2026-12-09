@@ -32,6 +32,7 @@ public class ResponseUnit {
     }
 
     public String getCapability() { return "GENERAL"; }
+    public String getResourceSummary() { return "no consumable resources"; }
 
     public boolean canHandle(Incident incident) {
         if (incident == null) return false;
@@ -44,7 +45,6 @@ public class ResponseUnit {
 
     public void performWork(Incident incident) {
         if (incident == null) throw new InvalidOperationException("Incident is required.");
-        // Generic units have no additional incident-specific resource operation.
     }
 
     public double calculateDispatchScore(Incident incident, DispatchPolicy policy) {
@@ -89,7 +89,6 @@ public class ResponseUnit {
     public String getAssignedIncidentId() { return assignedIncidentId; }
     public int getCompletedIncidents() { return completedIncidents; }
 
-    // Used only by persistence to restore exact saved state.
     public void restoreCommonState(double distance, boolean available, String assignedIncidentId, int completedIncidents) {
         if (!Double.isFinite(distance) || distance < 0 || completedIncidents < 0) throw new InvalidOperationException("Invalid saved unit state.");
         String normalizedAssignment = (assignedIncidentId == null || assignedIncidentId.isEmpty()) ? null : assignedIncidentId;
