@@ -1,0 +1,6 @@
+type,id,description,distanceFromBase,severity,status,assignedUnitId,field1,field2
+"MedicalIncident","M01","Road accident","10.0","4","RESOLVED","A01","2","1"
+"FireIncident","F01","Warehouse fire","8.0","5","OPEN","","200.0","true"
+"InfrastructureIncident","I01","Power failure","6.0","3","OPEN","","700","true"
+"SearchIncident","S01","Missing hikers","20.0","4","RESOLVED","S04","4","10.0"
+"SecurityIncident","SEC01","High-risk security incident","12.0","4","OPEN","","3","true"

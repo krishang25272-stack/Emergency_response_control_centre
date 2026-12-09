@@ -1,0 +1,6 @@
+type,id,name,maxSpeed,trafficFactor,totalDistanceTravelled,available,assignedIncidentId,completedIncidents,fuelLevel,batteryLevel,waterLevel,supplyLevel,currentPatients,equipmentUnits
+"Ambulance","A01","City Ambulance","80.0","1.1","20.0","true","","1","78.3333333333","","","","0",""
+"FireEngine","F02","City Fire","60.0","1.2","16.0","true","","0","146.8","","2960.0","","",""
+"RepairVan","R03","Utility Repair","70.0","1.15","12.0","true","","0","98.8","","","28","",""
+"SearchDrone","S04","Search Drone","50.0","","40.0","true","","1","","73.0","","","",""
+"SecurityResponseUnit","SEC05","Security Patrol","75.0","1.1","24.0","true","","1","117.0","","","","","15"
