@@ -8,36 +8,41 @@ public class Main {
         boolean running = true;
         while (running) {
             printMenu();
-            String choice = SCANNER.nextLine().trim();
+            String choice = nextLine().trim();
             try {
                 switch (choice) {
                     case "1": addUnit(); break;
-                    case "2": manager.removeUnit(read("Unit ID to remove: ")); break;
-                    case "3": addIncident(); break;
-                    case "4": manager.removeIncident(read("Incident ID to remove: ")); break;
-                    case "5": findUnit(); break;
+                    case "2": manager.removeUnit(read("Unit ID to remove: ")); System.out.println("Unit removed."); break;
+                    case "3": findUnit(); break;
+                    case "4": addIncident(); break;
+                    case "5": manager.removeIncident(read("Incident ID to remove: ")); System.out.println("Incident removed."); break;
                     case "6": findIncident(); break;
                     case "7": manager.listAllUnits(); break;
-                    case "8": manager.listAllIncidents(); break;
-                    case "9": manager.displayDispatchCandidates(read("Incident ID: ")); break;
-                    case "10": System.out.println("Selected unit: " + manager.dispatchBestUnit(read("Incident ID: ")).getId()); break;
-                    case "11": manager.resolveIncident(read("Incident ID: ")); break;
-                    case "12": manager.refuelAll(readDouble("Amount to refuel: ")); break;
-                    case "13": manager.rechargeAll(readDouble("Battery amount to recharge: ")); break;
-                    case "14": manager.refillAllWater(readDouble("Water amount to refill: ")); break;
-                    case "15": manager.restockAllSupplies(readInt("Supply units to restock: ")); break;
-                    case "16": System.out.print(manager.generateReport()); break;
-                    case "17": manager.displayUnserviceableIncidents(); break;
+                    case "8": manager.listAvailableUnits(); break;
+                    case "9": manager.listAllIncidents(); break;
+                    case "10": listIncidentsByStatus(); break;
+                    case "11": manager.displayDispatchCandidates(read("Incident ID: ")); break;
+                    case "12": System.out.println("Selected unit: " + manager.dispatchBestUnit(read("Incident ID: ")).getId()); break;
+                    case "13": manager.resolveIncident(read("Incident ID: ")); System.out.println("Incident resolved."); break;
+                    case "14": manager.displayUnitsSortedByDistance(); break;
+                    case "15": manager.displayIncidentsSortedByPriority(); break;
+                    case "16": manager.displayDistinctCapabilities(); break;
+                    case "17": System.out.print(manager.generateReport()); break;
                     case "18": manager.saveState(read("File prefix: ")); System.out.println("State saved."); break;
                     case "19": manager.loadState(read("File prefix: ")); System.out.println("State loaded."); break;
                     case "20": running = false; break;
-                    default: System.out.println("Invalid menu option. Please enter 1-20.");
+                    case "21": manager.refuelAll(readDouble("Amount to refuel: ")); break;
+                    case "22": manager.rechargeAll(readDouble("Battery amount to recharge: ")); break;
+                    case "23": manager.refillAllWater(readDouble("Water amount to refill: ")); break;
+                    case "24": manager.restockAllSupplies(readInt("Supply units to restock: ")); break;
+                    case "25": manager.displayUnserviceableIncidents(); break;
+                    default: System.out.println("Invalid menu option. Please enter 1-25.");
                 }
             } catch (RuntimeException ex) {
                 System.out.println("ERROR: " + ex.getMessage());
             }
             if (running) System.out.println("\nPress Enter to continue...");
-            if (running) SCANNER.nextLine();
+            if (running) nextLine();
         }
         System.out.println("Goodbye, Krishang.");
     }
@@ -46,24 +51,30 @@ public class Main {
         System.out.println("\n================ EMERGENCY DISPATCH SYSTEM ================");
         System.out.println("1.  Add Response Unit");
         System.out.println("2.  Remove Response Unit");
-        System.out.println("3.  Report New Incident");
-        System.out.println("4.  Remove Incident");
-        System.out.println("5.  Find Response Unit");
+        System.out.println("3.  Find Response Unit");
+        System.out.println("4.  Report Incident");
+        System.out.println("5.  Remove Incident");
         System.out.println("6.  Find Incident");
         System.out.println("7.  List All Response Units");
-        System.out.println("8.  List All Incidents");
-        System.out.println("9.  Preview Dispatch Candidates");
-        System.out.println("10. Dispatch Best Unit");
-        System.out.println("11. Resolve Incident");
-        System.out.println("12. Refuel Fuel-Powered Units");
-        System.out.println("13. Recharge Battery-Powered Units");
-        System.out.println("14. Refill Water Carriers");
-        System.out.println("15. Restock Supply Carriers");
-        System.out.println("16. Generate System Report");
-        System.out.println("17. Display Unserviceable Incidents");
+        System.out.println("8.  List Available Response Units");
+        System.out.println("9.  List All Incidents");
+        System.out.println("10. List Incidents by Status");
+        System.out.println("11. Preview Dispatch Candidates");
+        System.out.println("12. Dispatch Incident");
+        System.out.println("13. Resolve Incident");
+        System.out.println("14. Display Units Sorted by Distance");
+        System.out.println("15. Display Incidents Sorted by Priority");
+        System.out.println("16. Display Distinct Capabilities");
+        System.out.println("17. Generate System Report");
         System.out.println("18. Save State");
         System.out.println("19. Load State");
         System.out.println("20. Exit");
+        System.out.println("--- extra (from Assignment 1) ---");
+        System.out.println("21. Refuel Fuel-Powered Units");
+        System.out.println("22. Recharge Battery-Powered Units");
+        System.out.println("23. Refill Water Carriers");
+        System.out.println("24. Restock Supply Carriers");
+        System.out.println("25. Display Unserviceable Incidents");
         System.out.println("============================================================");
     }
 
@@ -99,7 +110,24 @@ public class Main {
 
     private static void findUnit() { ResponseUnit u = manager.findUnit(read("Unit ID: ")); if (u == null) System.out.println("Unit not found."); else u.displayInfo(); }
     private static void findIncident() { Incident i = manager.findIncident(read("Incident ID: ")); if (i == null) System.out.println("Incident not found."); else i.displayInfo(); }
-    private static String read(String prompt) { System.out.print(prompt); return SCANNER.nextLine().trim(); }
+    private static String read(String prompt) { System.out.print(prompt); return nextLine().trim(); }
+
+    // ends the program quietly if the input stream is closed (instead of crashing)
+    private static String nextLine() {
+        if (!SCANNER.hasNextLine()) {
+            System.out.println("\nInput ended. Goodbye, Krishang.");
+            System.exit(0);
+        }
+        return SCANNER.nextLine();
+    }
+
+    private static void listIncidentsByStatus() {
+        String status = read("Status (OPEN/ASSIGNED/RESOLVED): ").toUpperCase();
+        if (!status.equals("OPEN") && !status.equals("ASSIGNED") && !status.equals("RESOLVED")) {
+            throw new InvalidOperationException("Status must be OPEN, ASSIGNED or RESOLVED.");
+        }
+        manager.listIncidentsByStatus(status);
+    }
     private static int readInt(String prompt) {
         String raw = read(prompt);
         try {
