@@ -24,8 +24,13 @@ public class FireEngine extends GroundResponseUnit implements FuelPowered, Water
 
     @Override
     public boolean hasResourcesFor(Incident incident) {
+        return hasResourcesFor(incident, 2);
+    }
+
+    @Override
+    protected boolean hasResourcesFor(Incident incident, int travelLegs) {
         if (!canHandle(incident)) return false;
-        return waterLevel + 1e-9 >= incident.getWorkload() && hasFuelFor(2.0 * incident.getDistanceFromBase());
+        return waterLevel + 1e-9 >= incident.getWorkload() && hasFuelFor(travelLegs * incident.getDistanceFromBase());
     }
 
     @Override
@@ -52,7 +57,7 @@ public class FireEngine extends GroundResponseUnit implements FuelPowered, Water
         if (!Double.isFinite(distance) || distance < 0) throw new InvalidOperationException("Distance must be a finite non-negative value.");
         double required = distance / FUEL_EFFICIENCY;
         if (required > fuelLevel + 1e-9) throw new InsufficientResourceException("Fire engine " + getId() + " has insufficient fuel.");
-        fuelLevel -= required;
+        fuelLevel = Math.max(0.0, fuelLevel - required);
         return required;
     }
     @Override public boolean hasFuelFor(double distance) { return distance >= 0 && fuelLevel + 1e-9 >= distance / FUEL_EFFICIENCY; }
@@ -64,7 +69,7 @@ public class FireEngine extends GroundResponseUnit implements FuelPowered, Water
     @Override public void useWater(double amount) {
         if (!Double.isFinite(amount) || amount <= 0) throw new InvalidOperationException("Water usage amount must be a finite positive value.");
         if (amount > waterLevel + 1e-9) throw new InsufficientResourceException("Fire engine " + getId() + " has insufficient water.");
-        waterLevel -= amount;
+        waterLevel = Math.max(0.0, waterLevel - amount);
     }
     @Override public double getWaterLevel() { return waterLevel; }
     @Override public double getWaterCapacity() { return WATER_CAPACITY; }

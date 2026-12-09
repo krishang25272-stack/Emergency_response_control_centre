@@ -17,7 +17,6 @@ public class ConsoleCapture {
         }
     }
 
-    // Always restore the original stream, including after a model exception.
     public String end() {
         if (original == null) return "";
         System.out.flush();

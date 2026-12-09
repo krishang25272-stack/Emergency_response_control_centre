@@ -29,9 +29,15 @@ public class SearchDrone extends ResponseUnit implements BatteryPowered {
         consumeBattery(incident.getWorkload());
     }
 
-    @Override public boolean hasResourcesFor(Incident incident) {
+    @Override
+    public boolean hasResourcesFor(Incident incident) {
+        return hasResourcesFor(incident, 2);
+    }
+
+    @Override
+    protected boolean hasResourcesFor(Incident incident, int travelLegs) {
         if (!canHandle(incident)) return false;
-        double travelBattery = 2.0 * incident.getDistanceFromBase() * TRAVEL_CONSUMPTION_PER_KM;
+        double travelBattery = travelLegs * incident.getDistanceFromBase() * TRAVEL_CONSUMPTION_PER_KM;
         return hasBatteryFor(travelBattery + incident.getWorkload());
     }
 
@@ -47,7 +53,7 @@ public class SearchDrone extends ResponseUnit implements BatteryPowered {
     @Override public double consumeBattery(double amount) {
         if (!Double.isFinite(amount) || amount < 0) throw new InvalidOperationException("Battery consumption must be a finite non-negative value.");
         if (amount > batteryLevel + 1e-9) throw new InsufficientResourceException("Search drone " + getId() + " has insufficient battery.");
-        batteryLevel -= amount;
+        batteryLevel = Math.max(0.0, batteryLevel - amount);
         return amount;
     }
     @Override public boolean hasBatteryFor(double amount) { return amount >= 0 && batteryLevel + 1e-9 >= amount; }

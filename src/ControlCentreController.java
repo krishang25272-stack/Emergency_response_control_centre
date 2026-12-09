@@ -1,14 +1,22 @@
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import javax.swing.JOptionPane;
 
-public class ControlCentreController {
+public class ControlCentreController implements IncidentResponseTask.Listener {
     private final DispatchManager manager;
-    private final ControlCentreFrame view;
+    private final ControlCentrePanel view;
     private final ConsoleCapture console = new ConsoleCapture();
+    // The start button adds the ID. Swing removes it when the response ends.
+    private final LinkedHashSet<String> activeResponses = new LinkedHashSet<>();
+    private Runnable displayedQuery;
     private boolean showPopups = true;
 
-    public ControlCentreController(DispatchManager manager, ControlCentreFrame view) {
+    public ControlCentreController(DispatchManager manager, ControlCentreFrame frame) {
+        this(manager, frame.panel);
+    }
+
+    ControlCentreController(DispatchManager manager, ControlCentrePanel view) {
         this.manager = manager;
         this.view = view;
         attachListeners();
@@ -34,24 +42,31 @@ public class ControlCentreController {
         view.incidentForm.clearButton.addActionListener(e -> view.incidentForm.clearFields());
 
         OperationsPanel ops = view.operations;
-        ops.allUnitsButton.addActionListener(e -> guarded(this::onShowAllUnits));
-        ops.availableUnitsButton.addActionListener(e -> guarded(this::onShowAvailableUnits));
-        ops.allIncidentsButton.addActionListener(e -> guarded(this::onShowAllIncidents));
+        ops.allUnitsButton.addActionListener(e -> showQuery(this::onShowAllUnits));
+        ops.availableUnitsButton.addActionListener(e -> showQuery(this::onShowAvailableUnits));
+        ops.allIncidentsButton.addActionListener(e -> showQuery(this::onShowAllIncidents));
         ops.openRadio.addActionListener(e -> onStatusRadioChosen());
         ops.assignedRadio.addActionListener(e -> onStatusRadioChosen());
         ops.resolvedRadio.addActionListener(e -> onStatusRadioChosen());
-        ops.showByStatusButton.addActionListener(e -> guarded(this::onShowIncidentsByStatus));
+        ops.showByStatusButton.addActionListener(e -> {
+            String status = ops.getSelectedStatus();
+            showQuery(() -> onShowIncidentsByStatus(status));
+        });
 
         ops.previewButton.addActionListener(e -> guarded(this::onPreviewDispatch));
         ops.dispatchButton.addActionListener(e -> guarded(this::onDispatch));
+        ops.startResponseButton.addActionListener(e -> guarded(this::onStartResponse));
         ops.resolveButton.addActionListener(e -> guarded(this::onResolve));
 
-        ops.reportButton.addActionListener(e -> guarded(this::onSystemReport));
-        ops.unitsByDistanceButton.addActionListener(e -> guarded(this::onUnitsByDistance));
-        ops.incidentsByPriorityButton.addActionListener(e -> guarded(this::onIncidentsByPriority));
-        ops.capabilitiesButton.addActionListener(e -> guarded(this::onDistinctCapabilities));
-        ops.unserviceableButton.addActionListener(e -> guarded(this::onUnserviceable));
-        ops.clearDisplayButton.addActionListener(e -> view.outputArea.setText(""));
+        ops.reportButton.addActionListener(e -> showQuery(this::onSystemReport));
+        ops.unitsByDistanceButton.addActionListener(e -> showQuery(this::onUnitsByDistance));
+        ops.incidentsByPriorityButton.addActionListener(e -> showQuery(this::onIncidentsByPriority));
+        ops.capabilitiesButton.addActionListener(e -> showQuery(this::onDistinctCapabilities));
+        ops.unserviceableButton.addActionListener(e -> showQuery(this::onUnserviceable));
+        ops.clearDisplayButton.addActionListener(e -> {
+            displayedQuery = null;
+            view.outputArea.setText("");
+        });
 
         view.loadItem.addActionListener(e -> onLoadMenu());
         view.saveItem.addActionListener(e -> onSaveMenu());
@@ -60,11 +75,22 @@ public class ControlCentreController {
 
     private void guarded(Runnable handler) {
         try {
-            handler.run();
+            // These lists contain the actual units. A unit could finish
+            // halfway through printing the list unless we use the same lock.
+            synchronized (manager) {
+                handler.run();
+            }
         } catch (RuntimeException ex) {
             String message = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
             showError(message);
         }
+    }
+
+    private void showQuery(Runnable query) {
+        guarded(() -> {
+            query.run();
+            displayedQuery = query;
+        });
     }
 
     private void showError(String message) {
@@ -75,7 +101,6 @@ public class ControlCentreController {
         }
     }
 
-    // Assignment 2 prints some results to the console, so show that output in the GUI.
     private String capture(Runnable modelCall) {
         console.begin();
         String text;
@@ -88,6 +113,7 @@ public class ControlCentreController {
     }
 
     private void display(String title, String body) {
+        displayedQuery = null;
         StringBuilder sb = new StringBuilder();
         sb.append(title).append('\n');
         for (int i = 0; i < title.length(); i++) sb.append('=');
@@ -101,7 +127,6 @@ public class ControlCentreController {
         view.outputArea.setCaretPosition(view.outputArea.getDocument().getLength());
     }
 
-    // State changes do not automatically redraw a custom Swing component.
     private void afterStateChange(String message) {
         view.chart.repaint();
         view.setStatus(message, false);
@@ -277,8 +302,7 @@ public class ControlCentreController {
         view.setStatus("Showing all " + incidents.size() + " incident(s).", false);
     }
 
-    private void onShowIncidentsByStatus() {
-        String status = view.operations.getSelectedStatus();
+    private void onShowIncidentsByStatus(String status) {
         ArrayList<Incident> incidents = manager.getIncidentsByStatus(status);
         display("INCIDENTS WITH STATUS " + status + " (" + incidents.size() + ")",
                 incidentListText(incidents, "No incidents with status " + status + "."));
@@ -292,7 +316,6 @@ public class ControlCentreController {
         view.setStatus("Preview shown for incident " + id + ".", false);
     }
 
-    // Let DispatchManager choose the unit; the listener only handles the GUI result.
     private void onDispatch() {
         String id = requireText(view.operations.getIncidentId(), "Incident ID");
         ResponseUnit[] chosen = new ResponseUnit[1];
@@ -309,6 +332,9 @@ public class ControlCentreController {
 
     private void onResolve() {
         String id = requireText(view.operations.getIncidentId(), "Incident ID");
+        if (activeResponses.contains(id)) {
+            throw new InvalidOperationException("A response is already running for " + id + ". It will resolve automatically.");
+        }
         Incident before = manager.findIncident(id);
         String unitId = before == null ? null : before.getAssignedUnitId();
         String log = capture(() -> manager.resolveIncident(id));
@@ -320,6 +346,61 @@ public class ControlCentreController {
         if (unit != null) text.append("\nUpdated unit:\n").append(unitText(unit));
         display("RESOLVE RESULT - incident " + id, text.toString());
         afterStateChange("Incident " + id + " resolved.");
+    }
+
+    private void onStartResponse() {
+        String id = requireText(view.operations.getIncidentId(), "Incident ID");
+        Incident incident = manager.findIncident(id);
+        if (incident == null) throw new InvalidOperationException("Incident not found: " + id);
+        if (activeResponses.contains(id)) {
+            throw new InvalidOperationException("A response is already running for " + id + ".");
+        }
+        if (!"ASSIGNED".equals(incident.getStatus())) {
+            throw new InvalidOperationException(id + " is " + incident.getStatus() + ". Only ASSIGNED incidents can start a response.");
+        }
+
+        IncidentResponseTask task = new IncidentResponseTask(manager, id, this);
+        Thread responseThread = new Thread(task, "Response-" + id);
+        responseThread.start();
+        // Swing finishes this click before it handles another Start Response.
+        activeResponses.add(id);
+        updateResponseControls();
+    }
+
+    private void updateResponseControls() {
+        boolean allFinished = activeResponses.isEmpty();
+        view.operations.activeResponsesLabel.setText("Active responses: " + activeResponses.size());
+        view.operations.activeResponsesLabel.setToolTipText(allFinished ? null : String.join(", ", activeResponses));
+        view.saveItem.setEnabled(allFinished);
+        view.loadItem.setEnabled(allFinished);
+    }
+
+    @Override
+    public void responseStarted(String id) {
+        String message = "Response started for " + id + ". Handling the incident...";
+        if (displayedQuery == null) appendText(message);
+        view.setStatus(message, false);
+    }
+
+    @Override
+    public void responseFinished(String id, String problem) {
+        activeResponses.remove(id);
+        updateResponseControls();
+        if (displayedQuery != null) showQuery(displayedQuery);
+        guarded(() -> {
+            String message = problem == null ? "Incident " + id + " resolved." : id + ": " + problem;
+            if (displayedQuery == null) {
+                appendText(message);
+                Incident incident = manager.findIncident(id);
+                if (incident != null) {
+                    appendText(incidentText(incident));
+                    ResponseUnit unit = manager.findUnit(incident.getAssignedUnitId());
+                    if (unit != null) appendText(unitText(unit));
+                }
+            }
+            view.chart.repaint();
+            view.setStatus(message, problem != null);
+        });
     }
 
     private void onSystemReport() {
@@ -373,6 +454,7 @@ public class ControlCentreController {
 
     public void save(String prefix) {
         guarded(() -> {
+            requireIdleForFiles();
             manager.saveState(prefix);
             display("STATE SAVED", "Saved " + manager.getUnitCount() + " unit(s) and " + manager.getIncidentCount()
                     + " incident(s) using the prefix \"" + prefix + "\".\n");
@@ -382,6 +464,7 @@ public class ControlCentreController {
 
     public void load(String prefix) {
         guarded(() -> {
+            requireIdleForFiles();
             manager.loadState(prefix);
             display("STATE LOADED - prefix \"" + prefix + "\"",
                     "Response units (" + manager.getUnitCount() + "):\n"
@@ -393,8 +476,13 @@ public class ControlCentreController {
         });
     }
 
+    private void requireIdleForFiles() {
+        if (!activeResponses.isEmpty()) {
+            throw new InvalidOperationException("Wait for all active responses to finish before saving or loading.");
+        }
+    }
+
     private void onExit() {
-        view.dispose();
         System.exit(0);
     }
 }

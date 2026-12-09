@@ -22,15 +22,22 @@ public class SecurityResponseUnit extends GroundResponseUnit implements FuelPowe
         super.move(distance);
     }
 
-    @Override public boolean hasResourcesFor(Incident incident) {
+    @Override
+    public boolean hasResourcesFor(Incident incident) {
+        return hasResourcesFor(incident, 2);
+    }
+
+    @Override
+    protected boolean hasResourcesFor(Incident incident, int travelLegs) {
         if (!canHandle(incident)) return false;
         int requiredEquipment = (int)Math.ceil(incident.getWorkload());
-        return equipmentUnits >= requiredEquipment && hasFuelFor(2.0 * incident.getDistanceFromBase());
+        return equipmentUnits >= requiredEquipment && hasFuelFor(travelLegs * incident.getDistanceFromBase());
     }
 
     @Override public void performWork(Incident incident) {
         if (!canHandle(incident)) throw new InvalidOperationException("Security unit cannot handle this incident.");
-        useEquipment((int)Math.ceil(incident.getWorkload()));
+        int needed = (int)Math.ceil(incident.getWorkload());
+        if (needed > 0) useEquipment(needed);
     }
 
     @Override public double calculateDispatchScore(Incident incident, DispatchPolicy policy) {
@@ -46,7 +53,7 @@ public class SecurityResponseUnit extends GroundResponseUnit implements FuelPowe
         if (!Double.isFinite(distance) || distance < 0) throw new InvalidOperationException("Distance must be a finite non-negative value.");
         double required = distance / FUEL_EFFICIENCY;
         if (required > fuelLevel + 1e-9) throw new InsufficientResourceException("Security unit " + getId() + " has insufficient fuel.");
-        fuelLevel -= required;
+        fuelLevel = Math.max(0.0, fuelLevel - required);
         return required;
     }
     @Override public boolean hasFuelFor(double distance) { return distance >= 0 && fuelLevel + 1e-9 >= distance / FUEL_EFFICIENCY; }

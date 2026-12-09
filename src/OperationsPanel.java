@@ -25,7 +25,9 @@ public class OperationsPanel extends JPanel {
     final JTextField incidentIdField = new JTextField(10);
     final JButton previewButton = new JButton("Preview Dispatch");
     final JButton dispatchButton = new JButton("Dispatch Incident");
+    final JButton startResponseButton = new JButton("Start Response");
     final JButton resolveButton = new JButton("Resolve Incident");
+    final JLabel activeResponsesLabel = new JLabel("Active responses: 0");
 
     final JButton reportButton = new JButton("System Report");
     final JButton unitsByDistanceButton = new JButton("Units by Distance");
@@ -63,9 +65,11 @@ public class OperationsPanel extends JPanel {
         JPanel idRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         idRow.add(new JLabel("Incident ID:"));
         idRow.add(incidentIdField);
-        JPanel dispatchButtons = new JPanel(new GridLayout(1, 3, 6, 6));
+        idRow.add(activeResponsesLabel);
+        JPanel dispatchButtons = new JPanel(new GridLayout(1, 4, 6, 6));
         dispatchButtons.add(previewButton);
         dispatchButtons.add(dispatchButton);
+        dispatchButtons.add(startResponseButton);
         dispatchButtons.add(resolveButton);
         JPanel dispatch = new JPanel(new BorderLayout(0, 4));
         dispatch.setBorder(BorderFactory.createTitledBorder("Dispatch and resolution"));

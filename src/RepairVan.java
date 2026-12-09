@@ -19,9 +19,14 @@ public class RepairVan extends GroundResponseUnit implements FuelPowered, Supply
 
     @Override
     public boolean hasResourcesFor(Incident incident) {
+        return hasResourcesFor(incident, 2);
+    }
+
+    @Override
+    protected boolean hasResourcesFor(Incident incident, int travelLegs) {
         if (!canHandle(incident)) return false;
         int required = (int)Math.ceil(incident.getWorkload());
-        return supplyLevel >= required && hasFuelFor(2.0 * incident.getDistanceFromBase());
+        return supplyLevel >= required && hasFuelFor(travelLegs * incident.getDistanceFromBase());
     }
 
     @Override
@@ -45,7 +50,7 @@ public class RepairVan extends GroundResponseUnit implements FuelPowered, Supply
         if (!Double.isFinite(distance) || distance < 0) throw new InvalidOperationException("Distance must be a finite non-negative value.");
         double required = distance / FUEL_EFFICIENCY;
         if (required > fuelLevel + 1e-9) throw new InsufficientResourceException("Repair van " + getId() + " has insufficient fuel.");
-        fuelLevel -= required;
+        fuelLevel = Math.max(0.0, fuelLevel - required);
         return required;
     }
     @Override public boolean hasFuelFor(double distance) { return distance >= 0 && fuelLevel + 1e-9 >= distance / FUEL_EFFICIENCY; }

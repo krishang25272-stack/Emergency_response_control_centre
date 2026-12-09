@@ -115,7 +115,7 @@ public class DispatchManager {
         return sorted;
     }
 
-    public ResponseUnit dispatchBestUnit(String incidentId) {
+    public synchronized ResponseUnit dispatchBestUnit(String incidentId) {
         Incident incident = findIncident(incidentId);
         if (incident == null) throw new InvalidOperationException("Incident not found: " + incidentId);
         if (!"OPEN".equals(incident.getStatus())) throw new InvalidOperationException("Only OPEN incidents can be dispatched.");
@@ -174,12 +174,18 @@ public class DispatchManager {
         System.out.println(best == null ? "Best candidate: NONE" : String.format("Best candidate: %s (Score = %.2f)", best.getId(), bestScore));
     }
 
-    public void resolveIncident(String incidentId) {
+    public synchronized void resolveIncident(String incidentId) {
         Incident incident = findIncident(incidentId);
         if (incident == null) throw new InvalidOperationException("Incident not found: " + incidentId);
         if (!"ASSIGNED".equals(incident.getStatus())) throw new InvalidOperationException("Only ASSIGNED incidents can be resolved.");
         ResponseUnit unit = findUnit(incident.getAssignedUnitId());
         if (unit == null) throw new InvalidOperationException("Assigned response unit cannot be found.");
+        if (unit.getCompletedIncidents() == Integer.MAX_VALUE) {
+            throw new InvalidOperationException("Completed-incident count cannot exceed integer range.");
+        }
+        if (!unit.hasResourcesFor(incident, 1)) {
+            throw new InsufficientResourceException("Unit " + unit.getId() + " cannot complete the work and return to base.");
+        }
 
         unit.performWork(incident);
         unit.move(incident.getDistanceFromBase());

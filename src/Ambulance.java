@@ -25,17 +25,24 @@ public class Ambulance extends GroundResponseUnit implements FuelPowered, Patien
 
     @Override
     public boolean hasResourcesFor(Incident incident) {
+        return hasResourcesFor(incident, 2);
+    }
+
+    @Override
+    protected boolean hasResourcesFor(Incident incident, int travelLegs) {
         if (!canHandle(incident)) return false;
         double patientNeed = incident.getWorkload();
-        return patientNeed <= (PATIENT_CAPACITY - currentPatients) && hasFuelFor(2.0 * incident.getDistanceFromBase());
+        return patientNeed <= (PATIENT_CAPACITY - currentPatients) && hasFuelFor(travelLegs * incident.getDistanceFromBase());
     }
 
     @Override
     public void performWork(Incident incident) {
         if (!canHandle(incident)) throw new InvalidOperationException("Ambulance cannot handle this incident.");
         int patients = (int)Math.round(incident.getWorkload());
-        boardPatients(patients);
-        releasePatients(patients);
+        if (patients > 0) {
+            boardPatients(patients);
+            releasePatients(patients);
+        }
     }
 
     @Override
@@ -58,7 +65,7 @@ public class Ambulance extends GroundResponseUnit implements FuelPowered, Patien
         if (!Double.isFinite(distance) || distance < 0) throw new InvalidOperationException("Distance must be a finite non-negative value.");
         double required = distance / FUEL_EFFICIENCY;
         if (required > fuelLevel + 1e-9) throw new InsufficientResourceException("Ambulance " + getId() + " has insufficient fuel.");
-        fuelLevel -= required;
+        fuelLevel = Math.max(0.0, fuelLevel - required);
         return required;
     }
 

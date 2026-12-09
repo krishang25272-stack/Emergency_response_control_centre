@@ -43,6 +43,11 @@ public class ResponseUnit {
         return true;
     }
 
+    // Dispatch needs a round trip. An already assigned unit only has to return.
+    protected boolean hasResourcesFor(Incident incident, int travelLegs) {
+        return hasResourcesFor(incident);
+    }
+
     public void performWork(Incident incident) {
         if (incident == null) throw new InvalidOperationException("Incident is required.");
     }

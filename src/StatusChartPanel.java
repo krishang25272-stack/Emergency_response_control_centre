@@ -29,12 +29,13 @@ public class StatusChartPanel extends JPanel {
         setBorder(BorderFactory.createTitledBorder("System Status"));
     }
 
-    // Read the latest counts from the model instead of storing another copy here.
     private int[] currentValues() {
-        int available = manager.getAvailableUnits().size();
-        int busy = manager.getUnitCount() - available;
-        int open = manager.getIncidentsByStatus("OPEN").size();
-        return new int[] {available, busy, open};
+        synchronized (manager) {
+            int available = manager.getAvailableUnits().size();
+            int busy = manager.getUnitCount() - available;
+            int open = manager.getIncidentsByStatus("OPEN").size();
+            return new int[] {available, busy, open};
+        }
     }
 
     @Override
