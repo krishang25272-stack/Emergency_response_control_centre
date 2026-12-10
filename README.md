@@ -61,9 +61,13 @@ java -cp out ConsoleMain
 
 The repository contains `sample_units.csv`, `sample_incidents.csv`, and `sample_policy.csv`.
 
-Once the GUI is open, select **File > Load** and enter `sample` as the file prefix. You can then explore the listed units, incidents, and dispatch controls without entering everything manually.
+1. In the GUI, choose **File > Load** and enter `sample` as the file prefix.
+2. Under **Dispatch and resolution**, enter `M01` in **Incident ID**. Click **Preview Dispatch**, then **Dispatch Incident**. The app assigns ambulance `A01`.
+3. Replace `M01` with `SC01` and click **Dispatch Incident** to assign security unit `SEC01`.
+4. Enter `M01` again and click **Start Response**. A couple of seconds later, enter `SC01` and click **Start Response** again.
+5. Open **System Report** while both responses are running.
 
-To try a response, select an incident, preview dispatch options, dispatch a unit, and start its response. The application updates the incident status as the simulated response completes.
+Each response takes eight seconds. Watch **Active responses** drop from `2` to `1` to `0` as the incidents finish. The report still shows two busy units because the sample starts with two other incidents already assigned.
 
 ## Tests
 
